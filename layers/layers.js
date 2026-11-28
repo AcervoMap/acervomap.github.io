@@ -68,10 +68,16 @@ var wms_layers = [];
                 url: 'https://services.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}'
             })
         });
+
+// Cria o formatador responsável por interpretar os dados recebidos no formato GeoJSON.
 var format_Municipioscomaltopotencialenergticosolar_3 = new ol.format.GeoJSON();
+
+// Cria a fonte de dados vetoriais que armazenará as feições geográficas da camada.
 var jsonSource_Municipioscomaltopotencialenergticosolar_3 = new ol.source.Vector({
     attributions: ' ',
 });
+
+//Cria a camada vetorial
 var lyr_Municipioscomaltopotencialenergticosolar_3 = new ol.layer.Vector({
                 declutter: false,
                 source:jsonSource_Municipioscomaltopotencialenergticosolar_3, 
@@ -80,21 +86,27 @@ var lyr_Municipioscomaltopotencialenergticosolar_3 = new ol.layer.Vector({
                 interactive: true,
                 title: '<img src="styles/legend/Municipioscomaltopotencialenergticosolar_3.png" /> Municipios com alto potencial energético solar'
             });
+// Associa à camada o identificador UUID do registro de metadados correspondente
 lyr_Municipioscomaltopotencialenergticosolar_3.set('mgbMetadataUuid', '1ab78ba8-0b77-444f-81d4-0f8ee80f0cf9');
+// Solicita os dados da camada por meio do WFS e define uma função de retorno para processar a resposta recebida.
 fetchWFSMunicipioscomaltopotencialenergticosolar_3Data(lyr_Municipioscomaltopotencialenergticosolar_3.get('title'), function (error, response) {
+    // Declara a variável que armazenará as feições após a leitura dos dados
     var features_Municipioscomaltopotencialenergticosolar_3;
     try {
+         // Verifica se a resposta recebida corresponde a um objeto GeoJSON.
         if (typeof response === "object" && !response.nodeType) {
-            // Case JSONP/GeoJSON
+            // Interpreta os dados GeoJSON e converte seu conteúdo em feições do OpenLayers.
             features_Municipioscomaltopotencialenergticosolar_3 = format_Municipioscomaltopotencialenergticosolar_3.readFeatures(response);
         } else {
-            // Case XML string o DOM
+            // Caso a resposta esteja em formato XML
             var parser = new DOMParser();
+
+             // Converte a resposta textual em um documento XML ou utiliza diretamente o documento recebido, caso ele já esteja nesse formato
             var xmlDoc = (typeof response === "string")
                 ? parser.parseFromString(response, "text/xml")
                 : response;
 
-            // Find GML version from tags
+             // Identifica a versão do padrão GML presente na resposta do serviço WFS.
             var gmlFormat;
             if (xmlDoc.getElementsByTagName("gml:featureMember").length > 0) {
                 // GML2
@@ -108,12 +120,13 @@ fetchWFSMunicipioscomaltopotencialenergticosolar_3Data(lyr_Municipioscomaltopote
                 gmlFormat = new ol.format.WFS();
             }
 
+            //Interpreta as feições do documento XML, considerando o sistema de referência dos dados recebidos e o sistema de referência utilizado pela visualização do mapa.
             features_Municipioscomaltopotencialenergticosolar_3 = gmlFormat.readFeatures(xmlDoc, {
                 dataProjection: 'EPSG:3857',
                 featureProjection: map.getView().getProjection()
             });
         }
-
+        // Verifica se foram identificadas feições na resposta recebida
         if (features_Municipioscomaltopotencialenergticosolar_3 && features_Municipioscomaltopotencialenergticosolar_3.length > 0) {
             jsonSource_Municipioscomaltopotencialenergticosolar_3.addFeatures(features_Municipioscomaltopotencialenergticosolar_3);
         } else {
@@ -135,9 +148,9 @@ var lyr_PotencialEnergticoSolar_4 = new ol.layer.Tile({
                             })),
                             metadadoUrl: 'metadado/potencial solar-20261111T151254Z-1-001/potencial solar/potencial_energetico_solar.pdf',
                             title: 'Potencial Energético Solar<br />\
-                                    <img src="styles/legend/PotencialEnergticoSolar_5_0.png" /> 0,00<br />\
+                                    <img src="styles/legend/PotencialEnergticoSolar_5_0.png" /> 0,00 - Baixo Potencial<br />\
                                     <img src="styles/legend/PotencialEnergticoSolar_5_1.png" /> 0,49<br />\
-                                    <img src="styles/legend/PotencialEnergticoSolar_5_2.png" /> 0,97<br />',
+                                    <img src="styles/legend/PotencialEnergticoSolar_5_2.png" /> 0,97 - Alto Potencial<br />',
                             popuplayertitle: 'Potencial Energético Solar',
                             type: '',
                             opacity: 1.000000,
@@ -533,6 +546,7 @@ var lyr_CadastroAmbientalRuralCAR_16 = new ol.layer.Tile({
     metadadoUrl: 'metadado/car_atualizado.pdf',
     title: '<img src="styles/legend/CadastroAmbientalRuralCAR_16.png" /> Cadastro Ambiental Rural (CAR)',
     minZoom: 10, 
+    avisoZoom: 'Esta camada pode demorar um pouco mais para processar. Aproxime o zoom no mapa para agilizar o carregamento e melhorar o desempenho.',
     opacity: 1.0,
     visible: false, 
     popuplayertitle: 'Cadastro Ambiental Rural (CAR)',
@@ -556,6 +570,7 @@ lyr_CadastroAmbientalRuralCAR_16.set('mgbMetadataUuid', '9be16538-26c8-4a22-93e4
 var lyr_SistemadeGestoFundiriaSIGEF_17 = new ol.layer.Image({
     metadadoUrl: 'metadado/SIGEF.pdf',
     title: '<img src="styles/legend/SistemadeGestoFundiriaSIGEF_17.png" /> Sistema de Gestão Fundiária (SIGEF)',
+    avisoZoom: 'Esta camada pode demorar um pouco mais para processar. Aproxime o zoom no mapa para agilizar o carregamento e melhorar o desempenho.',
     opacity: 1.0,
     visible: false,
     popuplayertitle: 'Sistema de Gestão Fundiária (SIGEF)',
@@ -815,15 +830,15 @@ var lyr_Precipitaoacumulada2025CHIRPS_23 = new ol.layer.Tile({
                             })),
                             metadadoUrl: 'metadado/clima-20261111T183036Z-1-001/clima/precipitacao_media.pdf',
                             title: 'Precipitação acumulada 2025 (CHIRPS)<br />\
-                                    <img src="styles/legend/Precipitaoacumulada2025CHIRPS_23_0.png" /> 300<br />\
-                                    <img src="styles/legend/Precipitaoacumulada2025CHIRPS_23_1.png" /> 476<br />\
-                                    <img src="styles/legend/Precipitaoacumulada2025CHIRPS_23_2.png" /> 651<br />\
-                                    <img src="styles/legend/Precipitaoacumulada2025CHIRPS_23_3.png" /> 827<br />\
-                                    <img src="styles/legend/Precipitaoacumulada2025CHIRPS_23_4.png" /> 1002<br />\
-                                    <img src="styles/legend/Precipitaoacumulada2025CHIRPS_23_5.png" /> 1178<br />\
-                                    <img src="styles/legend/Precipitaoacumulada2025CHIRPS_23_6.png" /> 1353<br />\
-                                    <img src="styles/legend/Precipitaoacumulada2025CHIRPS_23_7.png" /> 1515<br />\
-                                    <img src="styles/legend/Precipitaoacumulada2025CHIRPS_23_8.png" /> 1650<br />',
+                                    <img src="styles/legend/Precipitaoacumulada2025CHIRPS_23_0.png" /> 300 mm<br />\
+                                    <img src="styles/legend/Precipitaoacumulada2025CHIRPS_23_1.png" /> 476 mm <br />\
+                                    <img src="styles/legend/Precipitaoacumulada2025CHIRPS_23_2.png" /> 651 mm<br />\
+                                    <img src="styles/legend/Precipitaoacumulada2025CHIRPS_23_3.png" /> 827 mm<br />\
+                                    <img src="styles/legend/Precipitaoacumulada2025CHIRPS_23_4.png" /> 1002 mm<br />\
+                                    <img src="styles/legend/Precipitaoacumulada2025CHIRPS_23_5.png" /> 1178 mm<br />\
+                                    <img src="styles/legend/Precipitaoacumulada2025CHIRPS_23_6.png" /> 1353 mm<br />\
+                                    <img src="styles/legend/Precipitaoacumulada2025CHIRPS_23_7.png" /> 1515 mm<br />\
+                                    <img src="styles/legend/Precipitaoacumulada2025CHIRPS_23_8.png" /> 1650 mm<br />',
                             popuplayertitle: 'Precipitação acumulada 2025 (CHIRPS)',
                             type: '',
                             opacity: 1.000000,
@@ -898,13 +913,13 @@ var lyr_TemperaturaMdiaanual2025_26 = new ol.layer.Tile({
                             })),
                             metadadoUrl: 'metadado/clima-20261111T183036Z-1-001/clima/temperatura_media.pdf',
                             title: 'Temperatura Média Anual 2025 (ERA5)<br />\
-                                    <img src="styles/legend/TemperaturaMdiaAnual2025ERA5_26_0.png" /> 24<br />\
-                                    <img src="styles/legend/TemperaturaMdiaAnual2025ERA5_26_1.png" /> 25<br />\
-                                    <img src="styles/legend/TemperaturaMdiaAnual2025ERA5_26_2.png" /> 26<br />\
-                                    <img src="styles/legend/TemperaturaMdiaAnual2025ERA5_26_3.png" /> 27<br />\
-                                    <img src="styles/legend/TemperaturaMdiaAnual2025ERA5_26_4.png" /> 28<br />\
-                                    <img src="styles/legend/TemperaturaMdiaAnual2025ERA5_26_5.png" /> 29<br />\
-                                    <img src="styles/legend/TemperaturaMdiaAnual2025ERA5_26_6.png" /> 30<br />',
+                                    <img src="styles/legend/TemperaturaMdiaAnual2025ERA5_26_0.png" /> 24 °C <br />\
+                                    <img src="styles/legend/TemperaturaMdiaAnual2025ERA5_26_1.png" /> 25 °C<br />\
+                                    <img src="styles/legend/TemperaturaMdiaAnual2025ERA5_26_2.png" /> 26 °C<br />\
+                                    <img src="styles/legend/TemperaturaMdiaAnual2025ERA5_26_3.png" /> 27 °C<br />\
+                                    <img src="styles/legend/TemperaturaMdiaAnual2025ERA5_26_4.png" /> 28 °C<br />\
+                                    <img src="styles/legend/TemperaturaMdiaAnual2025ERA5_26_5.png" /> 29 °C<br />\
+                                    <img src="styles/legend/TemperaturaMdiaAnual2025ERA5_26_6.png" /> 30 °C<br />',
                             popuplayertitle: 'Temperatura Média anual 2025',
                             type: '',
                             opacity: 1.000000,
@@ -949,7 +964,6 @@ fetchWFSPiau_27Data(lyr_Piau_27.get('title'), function (error, response) {
 
         if (features_Piau_27 && features_Piau_27.length > 0) {
             jsonSource_Piau_27.addFeatures(features_Piau_27);
-            console.log("Sucesso! Feições carregadas para Piauí:", features_Piau_27.length);
         } else {
             console.warn("Nenhuma feição encontrada no GeoJSON de Piau_27.");
         }
@@ -967,7 +981,7 @@ var lyr_MunicpiosPiau_28 = new ol.layer.Tile({
     popuplayertitle: 'Municípios do Piauí',
     source: new ol.source.TileWMS({
         url: 'https://geoserver-sigweb.duckdns.org/geoserver/wms',
-        params: { 'LAYERS': 'sigweb:Municipios_do_Piaui', 'TILED': true, 'FORMAT': 'image/png' },
+        params: { 'LAYERS': 'sigweb:Municipios do Piauí', 'TILED': true, 'FORMAT': 'image/png' },
         serverType: 'geoserver'
     })
 });
@@ -1009,7 +1023,6 @@ fetchWFSBrasil_29Data(lyr_Brasil_29.get('title'), function (error, response) {
 
         if (features_Brasil_29 && features_Brasil_29.length > 0) {
             jsonSource_Brasil_29.addFeatures(features_Brasil_29);
-            console.log("Sucesso! Feições carregadas para Brasil:", features_Brasil_29.length);
         } else {
             console.warn("Nenhuma feição encontrada no GeoJSON de Brasil_29.");
         }
@@ -1149,7 +1162,7 @@ var group_TCC_Potencial_Solar = new ol.layer.Group({
 });
 
 lyr_OSMStandard_0.setVisible(false);lyr_GoogleHybrid_1.setVisible(false);lyr_ESRITopo_2.setVisible(true);lyr_Municipioscomaltopotencialenergticosolar_3.setVisible(false);lyr_PotencialEnergticoSolar_4.setVisible(false);lyr_reaoptasaimplantaodeenergiasolar_5.setVisible(false);lyr_Restrioporcorpohdrico_6.setVisible(false);lyr_Restrioporreadeconservao_7.setVisible(false);lyr_Restrioporvegetaonatural_8.setVisible(false);lyr_Restriopordeclividade_9.setVisible(false);lyr_Restrioreaurbana_10.setVisible(false);lyr_Linhadetransmissoplanejado_11.setVisible(false);lyr_SubestaesExpansoPlanejada_12.setVisible(false);lyr_SubestaesBaseExistente_13.setVisible(false);lyr_Linhadetransmissaoexistente_14.setVisible(false);lyr_usinas_foto_editado_15.setVisible(false);lyr_CadastroAmbientalRuralCAR_16.setVisible(false);lyr_SistemadeGestoFundiriaSIGEF_17.setVisible(false);lyr_BiomasMAPBIOMAS_18.setVisible(false);lyr_UsoeocupaodoSolo_19.setVisible(false);lyr_reasdeconservaoICMBio_20.setVisible(false);lyr_DeclividadeSRTM_21.setVisible(false);lyr_RedeHidrogrficaANA_22.setVisible(false);lyr_Precipitaoacumulada2025CHIRPS_23.setVisible(false);lyr_IrradiaoSolarDiriaINPE_24.setVisible(false);lyr_Albedomdiaanual2025MODIS_25.setVisible(false);lyr_TemperaturaMdiaanual2025_26.setVisible(false);lyr_Piau_27.setVisible(false);lyr_MunicpiosPiau_28.setVisible(true);lyr_Brasil_29.setVisible(false);
-var layersList = [group_MapaBase,group_PotencialSolar,group_Mapasderestrio,group_Planejadas,group_Existentes,group_InfraestruturaEnergtica,group_Institucionais,group_Geogrficos,group_Clima,group_Limites];
+var layersList = [group_MapaBase,group_PotencialSolar,group_Mapasderestrio,group_Planejada,group_Existente,group_InfraestruturaEnergtica,group_Institucionais,group_Geograficos,group_Clima,group_Limites];
 lyr_Municipioscomaltopotencialenergticosolar_3.set('fieldAliases', {'fid': 'fid', 'CD_MUN': 'CD_MUN', 'NM_MUN': 'NM_MUN', 'CD_RGI': 'CD_RGI', 'NM_RGI': 'NM_RGI', 'CD_RGINT': 'CD_RGINT', 'NM_RGINT': 'NM_RGINT', 'CD_UF': 'CD_UF', 'NM_UF': 'NM_UF', 'SIGLA_UF': 'SIGLA_UF', 'CD_REGIA': 'CD_REGIA', 'NM_REGIA': 'NM_REGIA', 'SIGLA_RG': 'SIGLA_RG', 'CD_CONCU': 'CD_CONCU', 'NM_CONCU': 'NM_CONCU', 'AREA_KM2': 'AREA_KM2', 'dens_demo': 'dens_demo', 'dens_2010': 'dens_2010', });
 lyr_Linhadetransmissoplanejado_11.set('fieldAliases', {'fid': 'fid', 'Nome': 'Nome', 'Ano_Planej': 'Ano_Planej', 'Tensao': 'Tensao', 'Extensao': 'Extensao', 'Concession': 'Concession', 'Shape_STLe': 'Shape_STLe', });
 lyr_SubestaesExpansoPlanejada_12.set('fieldAliases', {'Nome': 'Nome', 'Concession': 'Concession', 'Ano_Opera': 'Ano_Opera', 'Tensao': 'Tensao', 'longitude': 'longitude', 'latitude': 'latitude', });
