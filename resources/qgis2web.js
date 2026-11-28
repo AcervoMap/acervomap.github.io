@@ -1855,7 +1855,7 @@ if (btnRecortar) {
         var mapWfsNames = {
             'car': 'sigweb:Cadastro_Ambiental_Rural',
             'sigef': 'sigweb:Sistema_de_Gestao_Fundiaria',
-            'municipios_piaui': 'sigweb:Municipios_do_Piaui'
+            'municipios_piaui': 'sigweb:Municipios do Piauí'
         };
 
         if (mapWfsNames[idSelecionado]) {
@@ -2307,7 +2307,7 @@ if (btnRecortarArquivo) {
             (typeof lyr_MunicpiosPiau_28 !== 'undefined' && camadaSelecionada === lyr_MunicpiosPiau_28) ||
             layerNameWms.includes('Municipios_do_Piauí') || layerNameWms.includes('Municipios_do_Piaui')
         ) {
-            wfsUrlEspecifica = "https://geoserver-sigweb.duckdns.org/geoserver/wfs?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=sigweb:Municipios_do_Piaui&SRSNAME=EPSG:4326&outputFormat=application/json";
+            wfsUrlEspecifica = "https://geoserver-sigweb.duckdns.org/geoserver/wfs?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=sigweb:Municipios do Piauí&SRSNAME=EPSG:4326&outputFormat=application/json";
         }
         
         function verificarIntersecaoExata(geomAlvo, geomLimite) {
@@ -2636,8 +2636,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     FORMAT: "image/png",
                     TRANSPARENT: true
                 },
-                serverType: "geoserver",
-                crossOrigin: "anonymous"
+                serverType: "geoserver"
             })
         });
 
@@ -2745,7 +2744,6 @@ function abrirPopupOpcoesCamada(event, lyr, lyrTitle) {
 
 //Tabela de atributos
 //Fonte: https://www.youtube.com/watch?v=eAQcBGMPQTk&t=3757s
-// Variável global para armazenar a camada de destaque no mapa
 // Função auxiliar para fechar todos os menus abertos na interface
 function fecharTodosOsMenus() {
     // 1. Fecha o popover de opções da camada
@@ -2835,7 +2833,7 @@ if (btnTabelaAtributos) {
         } else if (typeof lyr_SistemadeGestoFundiriaSIGEF_17 !== 'undefined' && lyr === lyr_SistemadeGestoFundiriaSIGEF_17) {
             wfsUrlEspecifica = "https://geoserver-sigweb.duckdns.org/geoserver/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=sigweb:Sistema_de_Gestao_Fundiaria&SRSNAME=EPSG:3857&outputFormat=application/json";
         } else if (typeof lyr_MunicpiosPiau_28 !== 'undefined' && lyr === lyr_MunicpiosPiau_28) {
-            wfsUrlEspecifica = "https://geoserver-sigweb.duckdns.org/geoserver/wfs?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=sigweb:Municipios_do_Piaui&SRSNAME=EPSG:4326&outputFormat=application/json";
+            wfsUrlEspecifica = "https://geoserver-sigweb.duckdns.org/geoserver/wfs?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=sigweb:Municipios do Piauí&SRSNAME=EPSG:4326&outputFormat=application/json";
         }
 
         function processarEPreencherTabela(features) {
@@ -3018,13 +3016,97 @@ if (btnCopiar) {
     };
 }
 
+function obterNomeCamadaGeoServer(lyr, padrao) {
+    if (!lyr) return padrao;
+
+    // 1. Tenta extrair direto dos parâmetros WMS (ex.: 'sigweb:mask_urbano_cog')
+    if (typeof lyr.getSource === 'function') {
+        var src = lyr.getSource();
+        if (src && typeof src.getParams === 'function') {
+            var params = src.getParams() || {};
+            var nomeWms = params.LAYERS || params.layers || '';
+            if (nomeWms) return String(nomeWms).trim();
+        }
+    }
+
+    // 2. Fallback para propriedade técnica caso exista
+    var nomeTecnico = lyr.get('typename') || lyr.get('typeName') || lyr.get('layerName') || '';
+    return nomeTecnico ? String(nomeTecnico).trim() : padrao;
+}
+
+function obterBboxEpsg31983(lyr) {
+    // Bounding box padrão em EPSG:31983 (área do Piauí)
+    var bboxPadrao = '387404.23906,8791897.1422,1012088.80776,9695589.84963';
+
+    try {
+        if (lyr && typeof lyr.getSource === 'function') {
+            var src = lyr.getSource();
+            if (src && typeof src.getExtent === 'function') {
+                var ext = src.getExtent();
+                if (ext && ext.length === 4 && ext.every(isFinite) && ext[0] < ext[2] && ext[1] < ext[3]) {
+                    var projAtual = (typeof map !== 'undefined' && map && map.getView)
+                        ? map.getView().getProjection().getCode()
+                        : 'EPSG:3857';
+
+                    // Só usa direto se já estiver em EPSG:31983; se estiver em EPSG:3857, converte
+                    if (projAtual === 'EPSG:31983') {
+                        return ext.map(function (n) { return Number(n).toFixed(5); }).join(',');
+                    }
+                    if (typeof ol !== 'undefined' && ol.proj && ol.proj.transformExtent) {
+                        var ext31983 = ol.proj.transformExtent(ext, projAtual, 'EPSG:31983');
+                        if (ext31983 && ext31983.length === 4 && ext31983.every(isFinite)) {
+                            return ext31983.map(function (n) { return Number(n).toFixed(5); }).join(',');
+                        }
+                    }
+                }
+            }
+        }
+    } catch (e) {}
+
+    return bboxPadrao;
+}
+
+function montarUrlOpenLayersGeoServer(lyr, padraoLayerName) {
+    var layerName = obterNomeCamadaGeoServer(lyr, padraoLayerName);
+    var bbox = obterBboxEpsg31983(lyr);
+
+    return (
+        'https://geoserver-sigweb.duckdns.org/geoserver/sigweb/wms' +
+        '?service=WMS' +
+        '&version=1.1.0' +
+        '&request=GetMap' +
+        '&layers=' + encodeURIComponent(layerName) +
+        '&bbox=' + encodeURIComponent(bbox) +
+        '&width=530' +
+        '&height=768' +
+        '&srs=EPSG:31983' +
+        '&styles=' +
+        '&format=application/openlayers'
+    );
+}
+
 // Evento do botão WMS no menu de opções da camada
 var btnWms = document.getElementById('btn-wms');
 if (btnWms) {
-    btnWms.onclick = function() {
+    btnWms.onclick = function () {
         if (!window.camadaSelecionadaOpcoes) return;
         var lyr = window.camadaSelecionadaOpcoes;
-        
+
+        var popupOpcoes = document.getElementById('popup-camada-opcoes');
+        if (popupOpcoes) popupOpcoes.style.display = 'none';
+
+        var urlOpenLayers = montarUrlOpenLayersGeoServer(lyr, 'sigweb:mask_urbano_cog');
+        mostrarModalUrl('WMS', urlOpenLayers);
+    };
+}
+
+// Evento do botão WFS no menu de opções da camada
+var btnWfs = document.getElementById('btn-wfs');
+if (btnWfs) {
+    btnWfs.onclick = function () {
+        if (!window.camadaSelecionadaOpcoes) return;
+        var lyr = window.camadaSelecionadaOpcoes;
+
         // Fecha o menu de opções flutuante
         var popupOpcoes = document.getElementById('popup-camada-opcoes');
         if (popupOpcoes) popupOpcoes.style.display = 'none';
@@ -3034,42 +3116,18 @@ if (btnWms) {
             var params = lyr.getSource().getParams();
             layerName = params.LAYERS || params.layers || '';
         }
-        if (!layerName) {
-            layerName = lyr.get('popuplayertitle') || lyr.get('title') || 'sigweb:Municipios_do_Piauí';
-        }
-
-        var urlWms = `https://geoserver-sigweb.duckdns.org/geoserver/sigweb/wms?service=WMS&version=1.1.0&request=GetMap&layers=${encodeURIComponent(layerName)}`;
-        mostrarModalUrl('WMS', urlWms);
-    };
-}
-
-// Evento do botão WFS no menu de opções da camada
-var btnWfs = document.getElementById('btn-wfs');
-if (btnWfs) {
-    btnWfs.onclick = function() {
-        if (!window.camadaSelecionadaOpcoes) return;
-        var lyr = window.camadaSelecionadaOpcoes;
-        
-        // Fecha o menu de opções flutuante
-        var popupOpcoes = document.getElementById('popup-camada-opcoes');
-        if (popupOpcoes) popupOpcoes.style.display = 'none';
-
-        var layerName = '';
-        if (lyr.get) {
+        if (!layerName && lyr.get) {
             layerName = lyr.get('popuplayertitle') || '';
         }
-        if (!layerName && lyr.getSource && typeof lyr.getSource().getParams === 'function') {
-            var params = lyr.getSource().getParams();
-            layerName = params.LAYERS || params.layers || '';
-        }
         if (!layerName) {
-            layerName = 'sigweb:Municipios_do_Piauí';
+            layerName = 'sigweb:Municipios do Piauí';
         }
 
         var urlWfs = `https://geoserver-sigweb.duckdns.org/geoserver/sigweb/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=${encodeURIComponent(layerName)}&SRSNAME=EPSG:3857&OUTPUTFORMAT=application/json`;
         mostrarModalUrl('WFS', urlWfs);
     };
 }
+
 
 // 1. Download de Dados Vetoriais (Shapefile / GeoPackage via WFS do GeoServer)
 var btnDownloadVetor = document.getElementById('btn-download-vetor');
@@ -3086,7 +3144,7 @@ if (btnDownloadVetor) {
 
         // Mapeia exatamente com base nas instâncias de camadas do seu projeto
         if (typeof lyr_MunicpiosPiau_28 !== 'undefined' && lyr === lyr_MunicpiosPiau_28) {
-            wfsUrlEspecifica = "https://geoserver-sigweb.duckdns.org/geoserver/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=sigweb:Municipios_do_Piaui&SRSNAME=EPSG:3857&OUTPUTFORMAT=shape-zip";
+            wfsUrlEspecifica = "https://geoserver-sigweb.duckdns.org/geoserver/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=sigweb:Municipios do Piauí&SRSNAME=EPSG:3857&OUTPUTFORMAT=shape-zip";
         } else if (typeof lyr_Piau_27 !== 'undefined' && lyr === lyr_Piau_27) {
             wfsUrlEspecifica = "https://geoserver-sigweb.duckdns.org/geoserver/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=sigweb:Piauí&SRSNAME=EPSG:3857&OUTPUTFORMAT=shape-zip";
         } else if (typeof lyr_Brasil_29 !== 'undefined' && lyr === lyr_Brasil_29) {
@@ -3111,8 +3169,10 @@ if (btnDownloadVetor) {
             wfsUrlEspecifica = "https://geoserver-sigweb.duckdns.org/geoserver/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=sigweb:areas_de_conservacao&SRSNAME=EPSG:3857&OUTPUTFORMAT=shape-zip";
         } else if (typeof lyr_RedeHidrogrficaANA_22 !== 'undefined' && lyr === lyr_RedeHidrogrficaANA_22) {
             wfsUrlEspecifica = "https://geoserver-sigweb.duckdns.org/geoserver/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=sigweb:Rede_Hidrografica&SRSNAME=EPSG:3857&OUTPUTFORMAT=shape-zip";
+        } else if (typeof lyr_usinas_foto_editado_15 !== 'undefined' && lyr === lyr_usinas_foto_editado_15) {
+            wfsUrlEspecifica = "https://geoserver-sigweb.duckdns.org/geoserver/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=sigweb:Usinas_fotovoltaicas&SRSNAME=EPSG:3857&OUTPUTFORMAT=shape-zip";
         } else {
-            // Fallback genérico extraindo do WMS caso exista
+            
             var layerNameWms = "";
             if (lyr && lyr.getSource && typeof lyr.getSource().getParams === 'function') {
                 var params = lyr.getSource().getParams();
@@ -3123,7 +3183,6 @@ if (btnDownloadVetor) {
             wfsUrlEspecifica = `https://geoserver-sigweb.duckdns.org/geoserver/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=${encodeURIComponent(layerNameWms)}&SRSNAME=EPSG:3857&OUTPUTFORMAT=shape-zip`;
         }
 
-        // --- DISPARA O DOWNLOAD DIRETAMENTE ---
         var linkTemp = document.createElement('a');
         linkTemp.href = wfsUrlEspecifica;
         linkTemp.setAttribute('download', '');
@@ -3133,7 +3192,6 @@ if (btnDownloadVetor) {
     };
 }
 
-// 2. Download de Dados Raster (GeoTIFF via WMS do GeoServer)
 var btnDownloadRaster = document.getElementById('btn-download-raster');
 if (btnDownloadRaster) {
     btnDownloadRaster.onclick = function() {
