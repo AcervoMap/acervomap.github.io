@@ -176,10 +176,10 @@
                                                         <div class="ferramenta" style="margin-top: 3%;">
                                                             <img style="width: 70px; height: auto; border-radius: 0;" src="/Apresentacao/images/metadado.png" alt="Metadado" loading="lazy" aria-hidden="true">
                                                             <span>Exibe o metadado associado à camada</span>
-                                                            
+                
                                                         </div>
                                                         <div class="ferramenta">
-                                                            <img style="width: 70px; height: auto; border-radius: 0;" src="/Apresentacao/images/download.png" alt="Download" loading="lazy" aria-hidden="true">
+                                                            <img style="width: 70px; height: auto; border-radius: 0;" src="/Apresentacao/images/DOWNLOAD.png" alt="Download" loading="lazy" aria-hidden="true">
                                                             <span>Permite o download em formato GeoTIFF (raster) ou SHP (vetor) da respectiva camada</span>
                                                         </div>
                                                         <div class="ferramenta">
@@ -187,8 +187,8 @@
                                                             <span>Mostra a URL WMS (raster) ou WFS (vetor) da camada para fins de compartilhamento com outras plataformas</span>
                                                         </div>
                                                         <div class="ferramenta">
-                                                            <img style="width: 70px; height: auto; border-radius: 0;" src="/Apresentacao/images/atributos.png" alt="Atributos" loading="lazy" aria-hidden="true">
-                                                            <span>Permite consultar os dados alfanuméricos associados às feições geográficas e selecionar registros específicoS</span>
+                                                            <img style="width: 70px; height: auto; border-radius: 0;" src="/Apresentacao/images/Atributos.png" alt="Atributos" loading="lazy" aria-hidden="true">
+                                                            <span>Permite consultar os dados alfanuméricos associados às feições geográficas e selecionar registros específicos</span>
                                                         </div>
                                                         <div class="ferramenta">
                                                             <input style="max-width: 5%;" type="range" min="0" max="0.2" step="0.05" value="0.1">
@@ -864,7 +864,7 @@
         </script>
         <script>
             function fetchWFSRedeHidrogrficaANA_22Data(title, callback) {
-                var url = "https://geoserver-sigweb.duckdns.org/geoserver/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=sigweb:Rede_Hidrografica&SRSNAME=EPSG:3857";
+                var url = "https://geoserver-sigweb.duckdns.org/geoserver/wfs?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=sigweb:Rede_Hidrográfica&SRSNAME=EPSG:3857";
 
                 function fetchWithFallback(u) {
                     return fetch(u)
@@ -953,7 +953,7 @@
         
         <script>
             function fetchWFSMunicpiosPiau_28Data(title, callback) {
-                var url = "https://geoserver-sigweb.duckdns.org/geoserver/wfs?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=sigweb:Municipios_do_Piaui&SRSNAME=EPSG:4326&outputFormat=application/json";
+                var url = "https://geoserver-sigweb.duckdns.org/geoserver/wfs?SERVICE=WFS&VERSION=1.1.0&REQUEST=GetFeature&TYPENAME=sigweb:Municipios do Piauí&SRSNAME=EPSG:4326&outputFormat=application/json";
 
                 function fetchWithFallback(u) {
                     return fetch(u)

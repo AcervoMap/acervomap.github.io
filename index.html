@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>UFPI AcervoMAP</title>
     <meta name="description" content="UFPI AcervoMAP: plataforma web para disponibilização, visualização e consulta da produção cartográfica acadêmica da UFPI.">
+    <link rel="preload" as="style" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css"></noscript>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -52,15 +54,34 @@
                 </div>
             </div>
 
+            <!-- https://getbootstrap.com/docs/5.3/components/carousel/ -->
             <figure class="hero__previa">
                 <div class="moldura">
-                    <img src="Apresentacao/images/SIGWEB.png" alt="Prévia da interface do UFPI AcervoMAP" width="2555" height="1347">
+                    <div id="carouselExampleDark" class="carousel carousel-dark slide" data-bs-ride="carousel">
+                        <div class="carousel-inner">
+                            <div class="carousel-item active">
+                                <img src="Apresentacao/images/GeoPortal.png" class="d-block w-100" alt="Prévia da interface do UFPI AcervoMAP">
+                            </div>
+                            <div class="carousel-item">
+                                <img src="/Apresentacao/images/PotencialSolar.png" class="d-block w-100" alt="Menu de operações sobre camadas">
+                            </div>
+                            <div class="carousel-item">
+                                <img src="Apresentacao/images/Operacoes.png" class="d-block w-100" alt="Tabela de atributos das camadas">
+                            </div>
+                        </div>
+                        <button class="carousel-control-prev" type="button" data-bs-target="#carouselExampleDark" data-bs-slide="prev">
+                            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                            <span class="visually-hidden">Previous</span>
+                        </button>
+                        <button class="carousel-control-next" type="button" data-bs-target="#carouselExampleDark" data-bs-slide="next">
+                            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                            <span class="visually-hidden">Next</span>
+                        </button>
+                    </div>
                 </div>
             </figure>
         </div>
     </section>
-
-    
     <section id="sobre" class="secao secao--clara" aria-labelledby="sobre-titulo">
         <div class="container sobre__grade">
             <div>
@@ -73,10 +94,8 @@
             </div>
         </div>
     </section>
-
-    
     <section id="equipe" class="secao secao--cinza" aria-labelledby="equipe-titulo">
-        <div class="container">
+        <!-- <div class="container">
             <h2 style="margin-bottom: 5%;" id="equipe-titulo">Equipe de desenvolvimento</h2>
             <ul class="equipe-grade" id="lista-equipe">
                 <li class="membro">
@@ -116,7 +135,61 @@
                     </span>
                 </li>
             </ul>
-        </div>
+        </div> -->
+        <div class="container">
+            <h2 style="margin-bottom: 2%;" id="equipe-titulo">Equipe de desenvolvimento</h2>
+            <div class="row row-cols-1 row-cols-md-3 g-3">
+            <div class="col">
+                <div class="card">
+                <div class="membro__foto"><img src="/Apresentacao/images/Kenedy.png" alt="Kenedy Anderson Gomes da Silva"></div>
+                <div class="card-body">
+                    <h5 class="card-title">Kenedy Anderson Gomes da Silva</h5>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item">Desenvolvedor</li>
+                        <li class="list-group-item">Ac. de Engenharia Cartográfica e de Agrimensura (UFPI) </li>
+                        <li class="list-group-item">Contato: akenedy38@gmail.com</li>
+                    </ul>
+                    <div class="card-body">
+                        <a href="http://lattes.cnpq.br/5640523281588076" class="card-link">Lattes</a>
+                    </div>
+                </div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card">
+                <div class="membro__foto"><img src="/Apresentacao/images/Samantha.png" alt="Samantha Larusy Nunes Siqueira"></div>
+                <div class="card-body">
+                    <h5 class="card-title">Samantha Larusy Nunes Siqueira</h5>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item">Desenvolvedor</li>
+                        <li class="list-group-item">Ac. de Engenharia Cartográfica e de Agrimensura (UFPI) </li>
+                        <li class="list-group-item">Contato: samanthalarusy@gmail.com</li>
+                    </ul>
+                    <div class="card-body">
+                        <a href="http://lattes.cnpq.br/9151904194096558" class="card-link">Lattes</a>
+                    </div>
+                </div>
+                </div>
+            </div>
+            <div class="col">
+                <div class="card">
+                <div class="membro__foto"><img src="/Apresentacao/images/Elayne.png" alt="Elayne da Silva Figueredo"></div>
+                <div class="card-body">
+                    <h5 class="card-title">Elayne da Silva Figueredo</h5>
+                    <ul class="list-group list-group-flush">
+                        <li class="list-group-item">Orientador</li>
+                        <li class="list-group-item">Engenheira Cartógrafa e Agrimensora</li>
+                        <li class="list-group-item">Contato: elaynef@ufpi.edu.br</li>
+                    </ul>
+                    <div class="card-lattes">
+                        <a href="http://lattes.cnpq.br/3882599359083651" class="card-link">Lattes</a>
+                    </div>
+                </div>
+                </div>
+            </div>
+            
+            </div>   
+        </div>    
     </section>
 
     <section id="dados" class="secao secao--clara" aria-labelledby="dados-titulo">
@@ -144,6 +217,7 @@
     </div>
 </footer>
 
-<script src="script.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous"></script>
+
 </body>
 </html>

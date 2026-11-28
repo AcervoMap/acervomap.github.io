@@ -247,7 +247,9 @@ a {
     background: #FFFFFF;
     border: 1px solid rgba(21,49,56,.15);
     box-shadow: 0 10px 28px rgba(21,49,56,.18);
-    aspect-ratio: 2555 / 1347;
+    height: 100%;
+    width: 100%;
+    scale: 1.2;
 }
 .moldura img {
     width: 100%; 
@@ -258,7 +260,7 @@ a {
     margin: 0; 
 }
 
-/* Seções */
+
 .secao { 
     padding: clamp(3rem, 7vw, 5rem) 0;
 }
@@ -324,21 +326,36 @@ a {
     grid-template-columns: repeat(auto-fill, minmax(20%, 1fr)); 
     gap: 10%;
 }
-.membro { 
-    text-align: center; 
+
+.row .card {
+    height: 100%;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
     display: flex;
     flex-direction: column;
-    justify-items: flex-start;
-    justify-content: center;
-    background-color: #f4f9fa;
-    padding: 5%;
-    border-radius: 5%;
-    border: 1px solid rgba(21,49,56,.15);
 }
+
+
 .membro__foto img { 
     border-radius: 15%;
     justify-self: center;
-    margin-bottom: 7%;
+    margin-bottom: 3%;
+    margin-top: 2%;
+    object-fit: cover;
+    object-fit: cover;
+    object-position: center 20%;
+    border-radius: 20%; 
+    border: 4px solid #ffffff;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    width: 40%;
+    height: 100%;
+}
+
+.card-lattes {
+margin-top: auto;
+    padding-top: 3rem;
 }
 
 .membro span { 
