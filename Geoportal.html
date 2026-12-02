@@ -7,6 +7,7 @@
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <meta name="description" content="AcervoMAP: plataforma web para consulta, visualização e reutilização da produção cartográfica acadêmica da UFPI.">
+        <link rel="icon" type="image/png" href="images/Emblema AcervoMap UFPI.png">
         <link rel="preload" as="style" href="./resources/ol.css" onload="this.onload=null;this.rel='stylesheet'">
         <link rel="preload" as="style" href="resources/fontawesome-all.min.css" onload="this.onload=null;this.rel='stylesheet'">
         <link rel="preload" as="style" href="resources/photon-geocoder-autocomplete.min.css" onload="this.onload=null;this.rel='stylesheet'">
@@ -209,11 +210,12 @@
                                                         
                                                             <p class="title-submenu">Submenu de Recorte Espacial</p>
                                                             <span>Este menu apresenta duas opções principais para a extração de dados geoespaciais: <br> 
-                                                            1. Desenhar Área: Utilize as ferramentas de desenho disponíveis na interface (como polígonos, linhas ou retângulos) para delimitar o perímetro de interesse diretamente sobre o mapa. Aplique a uma camada cadastrada na pltaforma e receba o recorte em formato GeoTIFF (raster) e GeoPackage (Vetor) <br> </span>
+                                                            1. Desenhar Área: Utilize as ferramentas de desenho disponíveis na interface (como polígonos, linhas ou retângulos) para delimitar o perímetro de interesse diretamente sobre o mapa. <br> </span>
                                                             <img src="/Apresentacao/images/recorte_raster_desenhar.png" alt="Recorte Espacial por Desenho" loading="lazy" aria-hidden="true">
 
                                                             <span>2. Importar por Arquivo: Envie um arquivo vetorial compatível (como Shapefile, KML ou KMZ) para realizar o recorte dos dados em áreas que interseccionam este arquivo.</span>
                                                             <img src="/Apresentacao/images/Recorte_desenhar.png" alt="Recorte Espacial por Arquivo" loading="lazy" aria-hidden="true">
+                                                            <span>Após a seleção da área de interesse, aplique a uma camada cadastrada na plataforma e o sistema processará o recorte e disponibilizará os dados resultantes para download nos formatos GeoTIFF (raster) e GeoPackage (vetor). <br> OBS: Algumas camadas podem ter um tempo maior para visualização e processamento.</span>
 
                                                             <p class="title-submenu">Submenu de Dados Externos</p>
                                                             <span>Permite visualizar fontes de dados externos e geoserviços no portal: <br> 
@@ -1098,24 +1100,22 @@
         </script>
         <script>
             document.addEventListener('DOMContentLoaded', function() {
-                // Detecta se é um dispositivo móvel (ex: largura menor ou igual a 768px)
+                // Detecta se é um dispositivo móvel
                 const isMobile = window.innerWidth <= 768;
 
                 if (isMobile) {
-                    // --- FLUXO PARA CELULAR: Remove o loader imediatamente e carrega direto ---
+                    
                     const loader = document.getElementById('page-loader');
                     if (loader) {
                         loader.style.display = 'none';
                     }
-                    // No celular, as camadas WFS já entram de forma adiada/leve sem prender a tela
                     carregarCamadasWFSAdiadas();
-                    return; // Sai da função e não executa a lógica de desktop
+                    return; 
                 }               
             });
 
          function carregarCamadasWFSAdiadas() {
-        // Usa requestIdleCallback se disponível, garantindo que o telemóvel 
-        // só processa as camadas quando a thread principal estiver ociosa e livre de toques.
+        // Usa requestIdleCallback se disponível, garantindo que o dispositivo movel só processa as camadas quando a thread principal estiver ociosa e livre de toques.
         const executarQuandoOcioso = window.requestIdleCallback || function(cb) { setTimeout(cb, 500); };
 
         executarQuandoOcioso(function() {
