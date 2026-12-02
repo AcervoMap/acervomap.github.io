@@ -537,7 +537,7 @@ var lyr_usinas_foto_editado_15 = new ol.layer.Vector({
                 popuplayertitle: 'Usinas Fotovotaicas',
                 interactive: true,
                 metadadoUrl: 'metadado/usinas_fotovotaicas_atualizado.pdf',
-                title: '<img src="styles/legend/usinas_foto_editado_15.png" /> Usinas Fotovotaicas'
+                title: '<img src="styles/legend/usinas_foto_editado_15.png" /> Usinas Fotovoltaicas'
             });
 lyr_usinas_foto_editado_15.set('mgbMetadataUuid', '9f008251-8f9b-4508-b692-90d9a315e047');
 
@@ -553,7 +553,7 @@ var lyr_CadastroAmbientalRuralCAR_16 = new ol.layer.Tile({
     source: new ol.source.TileWMS({ 
         url: 'https://geoserver-sigweb.duckdns.org/geoserver/wms',
         params: {
-            'LAYERS': 'sigweb:car_piaui_completo', 
+            'LAYERS': 'sigweb:Cadastro_Ambiental_Rural', 
             'TILED': true, 
             'FORMAT': 'image/png',
             'TRANSPARENT': false
@@ -577,7 +577,7 @@ var lyr_SistemadeGestoFundiriaSIGEF_17 = new ol.layer.Image({
     source: new ol.source.ImageWMS({
         url: 'https://geoserver-sigweb.duckdns.org/geoserver/wms',
         params: {
-            'LAYERS': 'sigweb:sigef_piaui_completo', 
+            'LAYERS': 'sigweb:Sistema_de_Gestao_Fundiaria', 
             'FORMAT': 'image/png',
             'TRANSPARENT': true
         },
