@@ -154,7 +154,6 @@ var doHover = false;
 function createPopupField(currentFeature, currentFeatureKeys, layer) {
     var popupText = '';
     
-    // Recupera os metadados com segurança
     var fieldLabels = layer.get('fieldLabels') || {};
     var fieldImages = layer.get('fieldImages') || {};
     var fieldAliases = layer.get('fieldAliases') || {};
@@ -377,7 +376,6 @@ function onPointerMove(evt) {
             }
         }
     } 
-    // --- NOVA LÓGICA: DESTAQUE AMARELO PARA CAMADAS WMS (HOVER) ---
     else {
         clearTimeout(wmsHoverTimeout);
         
@@ -670,412 +668,451 @@ var bottomRightContainerDiv = document.getElementById('bottom-right-container')
 
 
 //measurement
-
+// measurement (bloco único e limpo)
 var measuring = false;
-var sketch;
-var helpTooltipElement;
-var helpTooltip;
-var measureTooltipElement;
-var measureTooltip;
+var sketch = null;
+var helpTooltipElement = null;
+var helpTooltip = null;
+var measureTooltipElement = null;
+var measureTooltip = null;
+var draw = null;
+var drawChangeKey = null;
 
-var formatLength = function (line) {
-    var length = ol.sphere.getLength(line);
-    var output;
-    if (length > 100) {
-        output = (Math.round((length / 1000) * 100) / 100) + ' km';
-    } else {
-        output = (Math.round(length * 100) / 100) + ' m';
-    }
-    return output;
-};
+var continueLineMsg = "Clique para continuar desenhando a linha";
+var continuePolygonMsg = "1 clique para continuar, 2 cliques ou Enter para fechar";
 
-var formatArea = function (polygon) {
-    var area = ol.sphere.getArea(polygon);
-    if (area > 10000) {
-        output = Math.round((area / 1000000) * 100) / 100 + ' km²';
-    } else {
-        output = Math.round(area * 100) / 100 + ' m²';
-    }
-    return output;
-};
-
-const measureButton = document.createElement('button');
-measureButton.className = 'measure-button fas fa-ruler';
-measureButton.title = 'Measure';
-measureButton.setAttribute('aria-label', 'Ferramenta de medição');
-
-const measureControl = document.createElement('div');
-measureControl.className = 'ol-unselectable ol-control measure-control';
-measureControl.appendChild(measureButton);
-map.getTargetElement().appendChild(measureControl);
-
-
-
-// Event handler
-function handleMeasure() {
-  if (!measuring) {
-    selectLabel.style.display = "";
-    map.addInteraction(draw);
-    createHelpTooltip();
-    createMeasureTooltip();
-    measuring = true;
-  } else {
-    selectLabel.style.display = "none";
-    map.removeInteraction(draw);
-    if (helpTooltip) map.removeOverlay(helpTooltip);
-    if (measureTooltip) map.removeOverlay(measureTooltip);
-    const staticTooltips = document.getElementsByClassName("tooltip-static");
-    while (staticTooltips.length > 0) {
-      staticTooltips[0].parentNode.removeChild(staticTooltips[0]);
-    }
-    measureLayer.getSource().clear();
-    sketch = null;
-    measuring = false;
-  }
-}
-
-measureButton.addEventListener('click', handleMeasure);
-measureButton.addEventListener('touchstart', handleMeasure);
-
-map.on('pointermove', function(evt) {
-    if (evt.dragging) {
-        return;
-    }
-    if (measuring) {
-        /** @type {string} */
-        var helpMsg = 'Click to start drawing';
-        if (sketch) {
-            var geom = (sketch.getGeometry());
-            if (geom instanceof ol.geom.Polygon) {
-                helpMsg = continuePolygonMsg;
-            } else if (geom instanceof ol.geom.LineString) {
-                helpMsg = continueLineMsg;
-            }
-        }
-        helpTooltipElement.innerHTML = helpMsg;
-        helpTooltip.setPosition(evt.coordinate);
-    }
-});
+const measureButton = document.createElement("button");
+measureButton.type = "button";
+measureButton.className = "measure-button fas fa-ruler";
+measureButton.title = "Measure";
+measureButton.setAttribute("aria-label", "Ferramenta de medição");
 
 var selectLabel = document.createElement("label");
+selectLabel.htmlFor = "type";
 selectLabel.innerHTML = "&nbsp;Measure:&nbsp;";
+selectLabel.style.display = "none";
 
 var typeSelect = document.createElement("select");
 typeSelect.id = "type";
 
-var measurementOption = [
-    { value: "LineString", description: "Length" },
-    { value: "Polygon", description: "Area" }
-    ];
-measurementOption.forEach(function (option) {
-    var optionElement = document.createElement("option");
-    optionElement.value = option.value;
-    optionElement.text = option.description;
-    typeSelect.appendChild(optionElement);
+[
+  { value: "LineString", description: "Length" },
+  { value: "Polygon", description: "Area" }
+].forEach(function (option) {
+  var optionElement = document.createElement("option");
+  optionElement.value = option.value;
+  optionElement.text = option.description;
+  typeSelect.appendChild(optionElement);
 });
-
 
 selectLabel.appendChild(typeSelect);
+
+const measureControl = document.createElement("div");
+measureControl.className = "ol-unselectable ol-control measure-control";
+measureControl.appendChild(measureButton);
 measureControl.appendChild(selectLabel);
-selectLabel.style.display = "none";
+map.getTargetElement().appendChild(measureControl);
 
-window.addEventListener('keydown', function(event) {
-    if (!measuring) return; 
-    if (event.key === 'Escape' || event.keyCode === 27) {
-        handleMeasure(); 
-    }
-    if (event.key === 'Enter' || event.keyCode === 13) {
-        if (draw) {
-            try {
-                draw.finishDrawing();
-            } catch (e) {
-                console.log("Erro ao finalizar o desenho com Enter:", e);
-            }
-        }
-    }
+var measureLineStyle = new ol.style.Style({
+  stroke: new ol.style.Stroke({
+    color: "rgba(0, 0, 255)",
+    lineDash: [10, 10],
+    width: 4
+  }),
+  image: new ol.style.Circle({
+    radius: 6,
+    stroke: new ol.style.Stroke({
+      color: "rgba(255, 255, 255)",
+      width: 1
+    })
+  })
 });
-	/**
-	 * Currently drawn feature.
-	 * @type {ol.Feature}
-	 */
 
-	/**
-	 * The help tooltip element.
-	 * @type {Element}
-	 */
-	var helpTooltipElement;
+var measureLineStyle2 = new ol.style.Style({
+  stroke: new ol.style.Stroke({
+    color: "rgba(255, 255, 255)",
+    lineDash: [10, 10],
+    width: 2
+  }),
+  image: new ol.style.Circle({
+    radius: 5,
+    stroke: new ol.style.Stroke({
+      color: "rgba(0, 0, 255)",
+      width: 1
+    }),
+    fill: new ol.style.Fill({
+      color: "rgba(255, 204, 51, 0.4)"
+    })
+  })
+});
 
+var labelStyle = new ol.style.Style({
+  text: new ol.style.Text({
+    font: "14px Calibri,sans-serif",
+    fill: new ol.style.Fill({
+      color: "rgba(0, 0, 0, 1)"
+    }),
+    stroke: new ol.style.Stroke({
+      color: "rgba(255, 255, 255, 1)",
+      width: 3
+    })
+  })
+});
 
-	/**
-	 * Overlay to show the help messages.
-	 * @type {ol.Overlay}
-	 */
-	var helpTooltip;
+var labelStyleCache = [];
 
-
-	/**
-	 * The measure tooltip element.
-	 * @type {Element}
-	 */
-	var measureTooltipElement;
-
-
-	/**
-	 * Overlay to show the measurement.
-	 * @type {ol.Overlay}
-	 */
-	var measureTooltip;
-
-
-	/**
-	 * Message to show when the user is drawing a line.
-	 * @type {string}
-	 */
-	var continueLineMsg = 'Click to continue drawing the line';
-
-
-
-	/**
-	 * Message to show when the user is drawing a polygon.
-	 * @type {string}
-	 */
-	var continuePolygonMsg = "1click continue, 2click close";
-
-
-	var typeSelect = document.getElementById("type");
-	var typeSelectForm = document.getElementById("form_measure");
-
-	typeSelect.onchange = function (e) {		  
-	  map.removeInteraction(draw);
-	  addInteraction();
-	  map.addInteraction(draw);		  
-	};
-
-	var measureLineStyle = new ol.style.Style({
-	  stroke: new ol.style.Stroke({ 
-		color: "rgba(0, 0, 255)", //blu
-		lineDash: [10, 10],
-		width: 4
-	  }),
-	  image: new ol.style.Circle({
-		radius: 6,
-		stroke: new ol.style.Stroke({
-		  color: "rgba(255, 255, 255)", 
-		  width: 1
-		}),
-	  })
-	});
-
-	var measureLineStyle2 = new ol.style.Style({	  
-		stroke: new ol.style.Stroke({
-			color: "rgba(255, 255, 255)", 
-			lineDash: [10, 10],
-			width: 2
-		  }),
-	  image: new ol.style.Circle({
-		radius: 5,
-		stroke: new ol.style.Stroke({
-		  color: "rgba(0, 0, 255)", 
-		  width: 1
-		}),
-			  fill: new ol.style.Fill({
-		  color: "rgba(255, 204, 51, 0.4)", 
-		}),
-		  })
-	});
-
-	var labelStyle = new ol.style.Style({
-	  text: new ol.style.Text({
-		font: "14px Calibri,sans-serif",
-		fill: new ol.style.Fill({
-		  color: "rgba(0, 0, 0, 1)"
-		}),
-		stroke: new ol.style.Stroke({
-		  color: "rgba(255, 255, 255, 1)",
-		  width: 3
-		})
-	  })
-	});
-
-	var labelStyleCache = [];
-
-	var styleFunction = function (feature, type) {
-	  var styles = [measureLineStyle, measureLineStyle2];
-	  var geometry = feature.getGeometry();
-	  var type = geometry.getType();
-	  var lineString;
-	  if (!type || type === type) {
-		if (type === "Polygon") {
-		  lineString = new ol.geom.LineString(geometry.getCoordinates()[0]);
-		} else if (type === "LineString") {
-		  lineString = geometry;
-		}
-	  }
-	  if (lineString) {
-		var count = 0;
-		lineString.forEachSegment(function (a, b) {
-		  var segment = new ol.geom.LineString([a, b]);
-		  var label = formatLength(segment);
-		  if (labelStyleCache.length - 1 < count) {
-			labelStyleCache.push(labelStyle.clone());
-		  }
-		  labelStyleCache[count].setGeometry(segment);
-		  labelStyleCache[count].getText().setText(label);
-		  styles.push(labelStyleCache[count]);
-		  count++;
-		});
-	  }
-	  return styles;
-	};
-	var source = new ol.source.Vector();
-
-	var measureLayer = new ol.layer.Vector({
-	  source: source,
-	  displayInLayerSwitcher: false,
-	  style: function (feature) {
-		labelStyleCache = [];
-		return styleFunction(feature);
-	  }
-	});
-
-	map.addLayer(measureLayer);
-
-	var draw; // global so we can remove it later
-	function addInteraction() {
-	  var type = typeSelect.value;
-	  draw = new ol.interaction.Draw({
-		source: source,
-		type: /** @type {ol.geom.GeometryType} */ (type),
-		style: function (feature) {
-				  return styleFunction(feature, type);
-				}
-	  });
-
-	  var listener;
-	  draw.on('drawstart',
-		  function(evt) {
-			// set sketch
-			sketch = evt.feature;
-
-			/** @type {ol.Coordinate|undefined} */
-			var tooltipCoord = evt.coordinate;
-
-			listener = sketch.getGeometry().on('change', function(evt) {
-			  var geom = evt.target;
-			  var output;
-			  if (geom instanceof ol.geom.Polygon) {
-					  output = formatArea(/** @type {ol.geom.Polygon} */ (geom));
-					  tooltipCoord = geom.getInteriorPoint().getCoordinates();
-					} else if (geom instanceof ol.geom.LineString) {
-					  output = formatLength(/** @type {ol.geom.LineString} */ (geom));
-					  tooltipCoord = geom.getLastCoordinate();
-					}
-			  measureTooltipElement.innerHTML = output;
-			  measureTooltip.setPosition(tooltipCoord);
-			});
-		  }, this);
-
-	  draw.on('drawend',
-		  function(evt) {
-			measureTooltipElement.className = 'tooltip tooltip-static';
-			measureTooltip.setOffset([0, -7]);
-			// unset sketch
-			sketch = null;
-			// unset tooltip so that a new one can be created
-			measureTooltipElement = null;
-			createMeasureTooltip();
-			ol.Observable.unByKey(listener);
-		  }, this);
-	}
-
-
-	/**
-	 * Creates a new help tooltip
-	 */
-	function createHelpTooltip() {
-	  if (helpTooltipElement) {
-		helpTooltipElement.parentNode.removeChild(helpTooltipElement);
-	  }
-	  helpTooltipElement = document.createElement('div');
-	  helpTooltipElement.className = 'tooltip hidden';
-	  helpTooltip = new ol.Overlay({
-		element: helpTooltipElement,
-		offset: [15, 0],
-		positioning: 'center-left'
-	  });
-	  map.addOverlay(helpTooltip);
-	}
-
-
-	/**
-	 * Creates a new measure tooltip
-	 */
-	function createMeasureTooltip() {
-	  if (measureTooltipElement) {
-		measureTooltipElement.parentNode.removeChild(measureTooltipElement);
-	  }
-	  measureTooltipElement = document.createElement('div');
-	  measureTooltipElement.className = 'tooltip tooltip-measure';
-	  measureTooltip = new ol.Overlay({
-		element: measureTooltipElement,
-		offset: [0, -15],
-		positioning: 'bottom-center'
-	  });
-	  map.addOverlay(measureTooltip);
-	}
-
-
-  /**
-  * format length output
-  * @param {ol.geom.LineString} line
-  * @return {string}
-  */
-  var formatLength = function(line) {
-    var length;
-    var coordinates = line.getCoordinates();
-    length = 0;
-    var sourceProj = map.getView().getProjection();
-    for (var i = 0, ii = coordinates.length - 1; i < ii; ++i) {
-        var c1 = ol.proj.transform(coordinates[i], sourceProj, 'EPSG:4326');
-        var c2 = ol.proj.transform(coordinates[i + 1], sourceProj, 'EPSG:4326');
-        length += ol.sphere.getDistance(c1, c2);
-      }
-    var output;
-    if (length > 100) {
-      output = (Math.round(length / 1000 * 100) / 100) +
-          ' ' + 'km';
-    } else {
-      output = (Math.round(length * 100) / 100) +
-          ' ' + 'm';
+var styleFunction = function (feature, geomFilterType) {
+  var styles = [measureLineStyle, measureLineStyle2];
+  if (!feature || !feature.getGeometry) return styles;
+  var geometry = feature.getGeometry();
+  var geomType = geometry.getType();
+  var lineString;
+  if (!geomFilterType || geomType === geomFilterType) {
+    if (geomType === "Polygon") {
+      lineString = new ol.geom.LineString(geometry.getCoordinates()[0]);
+    } else if (geomType === "LineString") {
+      lineString = geometry;
     }
-    return output;
-  };
-
-  /**
-  * Format area output.
-  * @param {ol.geom.Polygon} polygon The polygon.
-  * @return {string} Formatted area.
-  */
-	var formatArea = function (polygon) {
-		var sourceProj = map.getView().getProjection();
-		var geom = polygon.clone().transform(sourceProj, 'EPSG:3857');
-		var area = Math.abs(ol.sphere.getArea(geom));
-		var output;
-		if (area > 1000000) {
-			output = Math.round((area / 1000000) * 1000) / 1000 + ' ' + 'km<sup>2</sup>';
-		} else {
-			output = Math.round(area * 100) / 100 + ' ' + 'm<sup>2</sup>';
-		}
-		return output.replace('.', ',');
-	};
-
-  addInteraction();
-
-  var parentElement = document.querySelector(".measure-control");
-  var elementToMove = document.getElementById("form_measure");
-  if (elementToMove && parentElement) {
-    parentElement.insertBefore(elementToMove, parentElement.firstChild);
   }
+  if (lineString) {
+    var count = 0;
+    lineString.forEachSegment(function (a, b) {
+      var segment = new ol.geom.LineString([a, b]);
+      var label = formatLength(segment);
+      if (labelStyleCache.length - 1 < count) {
+        labelStyleCache.push(labelStyle.clone());
+      }
+      labelStyleCache[count].setGeometry(segment);
+      labelStyleCache[count].getText().setText(label);
+      styles.push(labelStyleCache[count]);
+      count++;
+    });
+  }
+  return styles;
+};
+
+var measureSource = new ol.source.Vector();
+var measureLayer = new ol.layer.Vector({
+  source: measureSource,
+  displayInLayerSwitcher: false,
+  style: function (feature) {
+    labelStyleCache = [];
+    return styleFunction(feature);
+  }
+});
+map.addLayer(measureLayer);
+
+var formatLength = function (line) {
+  var length = ol.sphere.getLength(line);
+  var output;
+  if (length > 100) {
+    output = (Math.round((length / 1000) * 100) / 100) + " km";
+  } else {
+    output = (Math.round(length * 100) / 100) + " m";
+  }
+  return output.replace(".", ",");
+};
+
+var formatArea = function (polygon) {
+  var area = Math.abs(ol.sphere.getArea(polygon));
+  if (!area) {
+    var sourceProj = map.getView().getProjection();
+    var geom = polygon.clone().transform(sourceProj, "EPSG:3857");
+    area = Math.abs(ol.sphere.getArea(geom, { projection: "EPSG:3857" }));
+  }
+
+  var output;
+  if (area >= 1000000) {
+    output = (Math.round((area / 1000000) * 100) / 100) + " km<sup>2</sup>";
+  } else if (area >= 10000) {
+    output = (Math.round((area / 10000) * 100) / 100) + " ha";
+  } else {
+    output = (Math.round(area * 100) / 100) + " m<sup>2</sup>";
+  }
+  return output.replace(".", ",");
+};
+
+function getPolygonCoord(polygon) {
+  try {
+    var interior = polygon.getInteriorPoint();
+    if (interior && interior.getCoordinates) {
+      return interior.getCoordinates();
+    }
+  } catch (e) {}
+  var extent = polygon.getExtent();
+  return [(extent[0] + extent[2]) / 2, (extent[1] + extent[3]) / 2];
+}
+
+function styleTooltipElement(el, isStatic) {
+  if (!el) return;
+  el.style.display = "block";
+  el.style.opacity = "1";
+  el.style.visibility = "visible";
+  el.style.zIndex = "1000";
+  el.style.pointerEvents = "none";
+  if (!el.style.backgroundColor) {
+    el.style.backgroundColor = isStatic ? "#ffcc33" : "rgba(0, 0, 0, 0.75)";
+    el.style.color = isStatic ? "#000000" : "#ffffff";
+    el.style.padding = "3px 8px";
+    el.style.borderRadius = "4px";
+    el.style.fontSize = "12px";
+    el.style.fontWeight = isStatic ? "bold" : "normal";
+    el.style.whiteSpace = "nowrap";
+  }
+}
+
+function createHelpTooltip() {
+  if (helpTooltipElement && helpTooltipElement.parentNode) {
+    helpTooltipElement.parentNode.removeChild(helpTooltipElement);
+  }
+  if (helpTooltip) {
+    map.removeOverlay(helpTooltip);
+  }
+  helpTooltipElement = document.createElement("div");
+  helpTooltipElement.className = "tooltip hidden";
+  helpTooltip = new ol.Overlay({
+    element: helpTooltipElement,
+    offset: [15, 0],
+    positioning: "center-left"
+  });
+  map.addOverlay(helpTooltip);
+}
+
+function createMeasureTooltip() {
+  if (measureTooltipElement && measureTooltipElement.parentNode) {
+    measureTooltipElement.parentNode.removeChild(measureTooltipElement);
+  }
+  if (measureTooltip) {
+    map.removeOverlay(measureTooltip);
+  }
+  measureTooltipElement = document.createElement("div");
+  measureTooltipElement.className = "tooltip tooltip-measure";
+  styleTooltipElement(measureTooltipElement, false);
+  measureTooltip = new ol.Overlay({
+    element: measureTooltipElement,
+    offset: [0, -15],
+    positioning: "bottom-center",
+    stopEvent: false,
+    insertFirst: false
+  });
+  map.addOverlay(measureTooltip);
+}
+
+function clearAllMeasureGraphics() {
+  if (draw && sketch) {
+    try {
+      draw.abortDrawing();
+    } catch (err) {}
+  }
+  sketch = null;
+
+  if (measureSource && typeof measureSource.clear === "function") {
+    measureSource.clear();
+  }
+
+  if (helpTooltipElement && helpTooltipElement.parentNode) {
+    helpTooltipElement.parentNode.removeChild(helpTooltipElement);
+  }
+  helpTooltipElement = null;
+
+  if (helpTooltip) {
+    map.removeOverlay(helpTooltip);
+    helpTooltip = null;
+  }
+
+  if (measureTooltipElement && measureTooltipElement.parentNode) {
+    measureTooltipElement.parentNode.removeChild(measureTooltipElement);
+  }
+  measureTooltipElement = null;
+
+  if (measureTooltip) {
+    map.removeOverlay(measureTooltip);
+    measureTooltip = null;
+  }
+
+  var mapTarget = map.getTargetElement ? map.getTargetElement() : document;
+  var tooltips = mapTarget.querySelectorAll(".tooltip-measure, .tooltip-static");
+  for (var i = 0; i < tooltips.length; i++) {
+    var el = tooltips[i];
+    if (el.parentNode) {
+      el.parentNode.removeChild(el);
+    }
+  }
+}
+
+function removeOtherDrawInteractions() {
+  var interactions = map.getInteractions().getArray().slice();
+  for (var i = 0; i < interactions.length; i++) {
+    var inter = interactions[i];
+    if (inter instanceof ol.interaction.Draw && inter !== draw && inter !== desenhar) {
+      map.removeInteraction(inter);
+    }
+  }
+}
+
+function clearMeasureDraw() {
+  if (drawChangeKey) {
+    ol.Observable.unByKey(drawChangeKey);
+    drawChangeKey = null;
+  }
+  if (draw) {
+    map.removeInteraction(draw);
+    draw = null;
+  }
+  sketch = null;
+}
+
+function addMeasureInteraction() {
+  clearMeasureDraw();
+  if (!measuring) return;
+
+  if (typeof desenhar !== "undefined" && desenhar) {
+    map.removeInteraction(desenhar);
+    desenhar = null;
+  }
+  removeOtherDrawInteractions();
+
+  var geomType = typeSelect && typeSelect.value === "Polygon" ? "Polygon" : "LineString";
+
+  draw = new ol.interaction.Draw({
+    source: measureSource,
+    type: /** @type {ol.geom.GeometryType} */ (geomType),
+    style: function (feature) {
+      var t = feature.getGeometry().getType();
+      if (t === geomType || t === "Point") {
+        return styleFunction(feature, geomType);
+      }
+      return measureLineStyle;
+    }
+  });
+
+  map.addInteraction(draw);
+  createMeasureTooltip();
+  createHelpTooltip();
+
+  draw.on("drawstart", function (evt) {
+    sketch = evt.feature;
+    var tooltipCoord = evt.coordinate;
+
+    if (!measureTooltipElement || !measureTooltip) {
+      createMeasureTooltip();
+    }
+
+    drawChangeKey = sketch.getGeometry().on("change", function (e) {
+      var geom = e.target;
+      var output = "";
+
+      if (geom instanceof ol.geom.Polygon) {
+        output = formatArea(/** @type {ol.geom.Polygon} */ (geom));
+        tooltipCoord = getPolygonCoord(geom);
+      } else if (geom instanceof ol.geom.LineString) {
+        output = formatLength(/** @type {ol.geom.LineString} */ (geom));
+        tooltipCoord = geom.getLastCoordinate();
+      }
+
+      if (measureTooltipElement && measureTooltip && tooltipCoord) {
+        measureTooltipElement.innerHTML = output;
+        styleTooltipElement(measureTooltipElement, false);
+        measureTooltip.setPosition(tooltipCoord);
+      }
+    });
+  });
+
+  draw.on("drawend", function (evt) {
+    var geom = evt.feature ? evt.feature.getGeometry() : null;
+
+    if (measureTooltipElement && measureTooltip) {
+      if (geom instanceof ol.geom.Polygon) {
+        measureTooltipElement.innerHTML = formatArea(/** @type {ol.geom.Polygon} */ (geom));
+        measureTooltip.setPosition(getPolygonCoord(geom));
+      } else if (geom instanceof ol.geom.LineString) {
+        measureTooltipElement.innerHTML = formatLength(/** @type {ol.geom.LineString} */ (geom));
+        measureTooltip.setPosition(geom.getLastCoordinate());
+      }
+      measureTooltipElement.className = "tooltip tooltip-static";
+      styleTooltipElement(measureTooltipElement, true);
+      measureTooltip.setOffset([0, -7]);
+    }
+
+    if (drawChangeKey) {
+      ol.Observable.unByKey(drawChangeKey);
+      drawChangeKey = null;
+    }
+
+    sketch = null;
+    measureTooltipElement = null;
+    measureTooltip = null;
+    createMeasureTooltip();
+  });
+}
+
+function enableMeasure() {
+  measuring = true;
+  selectLabel.style.display = "";
+  measureButton.classList.add("active");
+  addMeasureInteraction();
+}
+
+function disableMeasure() {
+  measuring = false;
+  selectLabel.style.display = "none";
+  measureButton.classList.remove("active");
+  clearMeasureDraw();
+  clearAllMeasureGraphics();
+}
+
+measureButton.addEventListener("click", function (e) {
+  e.preventDefault();
+  e.stopPropagation();
+  if (!measuring) {
+    enableMeasure();
+  } else {
+    disableMeasure();
+  }
+});
+
+typeSelect.addEventListener("change", function () {
+  if (measuring) {
+    addMeasureInteraction();
+  }
+});
+
+map.on("pointermove", function (evt) {
+  if (evt.dragging || !measuring || !helpTooltipElement || !helpTooltip) {
+    return;
+  }
+  var helpMsg = "Clique para iniciar a medição";
+  if (sketch) {
+    var geom = sketch.getGeometry();
+    if (geom instanceof ol.geom.Polygon) {
+      helpMsg = continuePolygonMsg;
+    } else if (geom instanceof ol.geom.LineString) {
+      helpMsg = continueLineMsg;
+    }
+  }
+  helpTooltipElement.innerHTML = helpMsg;
+  helpTooltipElement.classList.remove("hidden");
+  helpTooltip.setPosition(evt.coordinate);
+});
+
+document.addEventListener("keydown", function (e) {
+  if (!measuring) return;
+  if (document.activeElement === typeSelect) return;
+
+  if (e.key === "Escape") {
+    e.preventDefault();
+    disableMeasure();
+  } else if (e.key === "Enter" && sketch && draw) {
+    var geom = sketch.getGeometry();
+    var canFinish =
+      (geom instanceof ol.geom.Polygon && (geom.getCoordinates()[0] || []).length >= 4) ||
+      (geom instanceof ol.geom.LineString && geom.getCoordinates().length >= 2);
+    if (canFinish) {
+      e.preventDefault();
+      draw.finishDrawing();
+    }
+  }
+});
 
 
 //geocoder
@@ -1582,7 +1619,6 @@ document.getElementById('Limpar').addEventListener('click', function () {
   drawSource.clear();
 });
 
-addInteraction();
 
 // Função para buscar dados WFS sob demanda direto do GeoServer para o Recorte
 function baixarWfsSobDemanda(typeName, geometriaCorte, callbackSucesso, callbackErro) {
@@ -2011,14 +2047,13 @@ if (btnRecortar) {
                         dataProjection: 'EPSG:4326'
                     });
 
-                    // Remove propriedades aninhadas ou objetos que podem dar erro no DBF
+                    // Remove propriedades aninhadas ou objetos que podem dar erro 
                     geojsonObj.features.forEach(function(feat) {
                         var props = feat.properties || {};
                         var limpas = {};
                         Object.keys(props).forEach(function(chave) {
                             var val = props[chave];
                             if (val !== null && typeof val !== 'object') {
-                                // DBF limita nomes de campos a 10 caracteres
                                 limpas[chave.substring(0, 10)] = val;
                             }
                         });
@@ -2685,8 +2720,8 @@ function abrirPopupOpcoesCamada(event, lyr, lyrTitle) {
         var layerNameWms = params.LAYERS || params.layers || "";
         
         if (
-            layerNameWms.includes('car_piaui_completo') || 
-            layerNameWms.includes('sigef_piaui_completo') || 
+            layerNameWms.includes('Cadastro_Ambiental_Rural') || 
+            layerNameWms.includes('Sistema_de_Gestao_Fundiaria') || 
             layerNameWms.includes('Municipios_do_Piaui') ||
             layerNameWms.includes('Municipios_do_Piauí')
         ) {
@@ -2696,7 +2731,7 @@ function abrirPopupOpcoesCamada(event, lyr, lyrTitle) {
 
     var isDirectMatch = (
         (typeof lyr_CadastroAmbientalRuralCAR_16 !== 'undefined' && lyr === lyr_CadastroAmbientalRuralCAR_16) ||
-        (typeof lyr_sigef_piaui_completo !== 'undefined' && lyr === lyr_sigef_piaui_completo) ||
+        (typeof lyr_SistemadeGestoFundiriaSIGEF_17 !== 'undefined' && lyr === lyr_SistemadeGestoFundiriaSIGEF_17) ||
         (typeof lyr_MunicpiosPiau_28 !== 'undefined' && lyr === lyr_MunicpiosPiau_28) ||
         (lyrTitle && (
             lyrTitle.includes('Cadastro Ambiental Rural') || 
